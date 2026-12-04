@@ -1,0 +1,55 @@
+import { isValidObjectId } from 'mongoose';
+import { TaskModel } from '../models/Task.js';
+import { NotFoundError } from '../utils/errors.js';
+import { findOwnedTodoList } from './todoListService.js';
+
+export type TaskUpdate = {
+  title: string,
+  description: string | null,
+  status: number,
+  priority: number,
+  startDate: Date | null,
+  deadline: Date | null,
+};
+
+export const getTasks = async (userId: string, todoListId: string, page: number, count?: number) => {
+  const todoList = await findOwnedTodoList(userId, todoListId);
+  const filter = { todoListId: todoList._id, userId };
+  const [items, totalCount] = await Promise.all([
+    count === undefined
+      ? TaskModel.find(filter).sort({ order: 1, addedDate: -1 })
+      : TaskModel.find(filter).sort({ order: 1, addedDate: -1 }).skip((page - 1) * count).limit(count),
+    TaskModel.countDocuments(filter),
+  ]);
+  return { items, totalCount };
+};
+
+export const createTask = async (userId: string, todoListId: string, title: string) => {
+  const todoList = await findOwnedTodoList(userId, todoListId);
+  const top = await TaskModel.findOne({ todoListId: todoList._id }).sort({ order: 1 }).select('order').lean();
+  return TaskModel.create({
+    userId,
+    todoListId: todoList._id,
+    title,
+    order: top ? top.order - 1 : 0,
+  });
+};
+
+const findOwnedTask = async (userId: string, todoListId: string, taskId: string) => {
+  if (!isValidObjectId(todoListId) || !isValidObjectId(taskId)) throw new NotFoundError('Task');
+  const task = await TaskModel.findOne({ _id: taskId, todoListId, userId });
+  if (!task) throw new NotFoundError('Task');
+  return task;
+};
+
+export const updateTask = async (userId: string, todoListId: string, taskId: string, update: TaskUpdate) => {
+  const task = await findOwnedTask(userId, todoListId, taskId);
+  task.set(update);
+  await task.save();
+  return task;
+};
+
+export const deleteTask = async (userId: string, todoListId: string, taskId: string) => {
+  const task = await findOwnedTask(userId, todoListId, taskId);
+  await task.deleteOne();
+};

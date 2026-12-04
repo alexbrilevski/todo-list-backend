@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { loggedInAgent } from './helpers.js';
+
+const setup = async () => {
+  const agent = await loggedInAgent();
+  const { body } = await agent.post('/todo-lists').send({ title: 'List' });
+  return { agent, todoListId: body.data.item.id as string };
+};
+
+describe('tasks', () => {
+  it('creates a task with the shape the front end expects', async () => {
+    const { agent, todoListId } = await setup();
+    const res = await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'Buy milk' });
+    expect(res.body.resultCode).toBe(0);
+    expect(res.body.data.item).toMatchObject({
+      todoListId,
+      title: 'Buy milk',
+      description: null,
+      status: 0,
+      priority: 0,
+      startDate: null,
+      deadline: null,
+    });
+    expect(Object.keys(res.body.data.item).sort()).toEqual(
+      ['addedDate', 'deadline', 'description', 'id', 'order', 'priority', 'startDate', 'status', 'title', 'todoListId'],
+    );
+  });
+
+  it('lists tasks newest first, with totalCount and optional paging', async () => {
+    const { agent, todoListId } = await setup();
+    for (const title of ['a', 'b', 'c']) {
+      await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title });
+    }
+    const all = await agent.get(`/todo-lists/${todoListId}/tasks`);
+    expect(all.body.error).toBeNull();
+    expect(all.body.totalCount).toBe(3);
+    expect(all.body.items.map((t: { title: string }) => t.title)).toEqual(['c', 'b', 'a']);
+
+    const page2 = await agent.get(`/todo-lists/${todoListId}/tasks?count=2&page=2`);
+    expect(page2.body.items.map((t: { title: string }) => t.title)).toEqual(['a']);
+    expect(page2.body.totalCount).toBe(3);
+  });
+
+  it('updates a task from the full front-end model, ignoring extra fields', async () => {
+    const { agent, todoListId } = await setup();
+    const created = (await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'T' })).body.data.item;
+
+    const res = await agent.put(`/todo-lists/${todoListId}/tasks/${created.id}`).send({
+      ...created,
+      entityStatus: 'idle',
+      todoListId: 'something-else',
+      title: 'Updated',
+      status: 2,
+      priority: 3,
+      deadline: '2027-01-15T10:00:00.000Z',
+      startDate: '',
+    });
+    expect(res.body.resultCode).toBe(0);
+    expect(res.body.data.item).toMatchObject({
+      id: created.id,
+      todoListId,
+      title: 'Updated',
+      status: 2,
+      priority: 3,
+      deadline: '2027-01-15T10:00:00.000Z',
+      startDate: null,
+    });
+  });
+
+  it('rejects invalid status / priority / date', async () => {
+    const { agent, todoListId } = await setup();
+    const { id } = (await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'T' })).body.data.item;
+    for (const patch of [{ status: 9 }, { priority: -1 }, { deadline: 'not a date' }]) {
+      const res = await agent.put(`/todo-lists/${todoListId}/tasks/${id}`).send(patch);
+      expect(res.body.resultCode, JSON.stringify(patch)).toBe(1);
+    }
+  });
+
+  it('deletes a task, and deleting a list removes its tasks', async () => {
+    const { agent, todoListId } = await setup();
+    const { id } = (await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'T' })).body.data.item;
+    expect((await agent.delete(`/todo-lists/${todoListId}/tasks/${id}`)).body.resultCode).toBe(0);
+    expect((await agent.delete(`/todo-lists/${todoListId}/tasks/${id}`)).body.resultCode).toBe(1);
+
+    await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'orphan?' });
+    await agent.delete(`/todo-lists/${todoListId}`);
+    const res = await agent.get(`/todo-lists/${todoListId}/tasks`);
+    expect(res.body).toEqual({ items: [], totalCount: 0, error: 'Todo list not found' });
+  });
+
+  it("cannot touch another user's tasks", async () => {
+    const { agent, todoListId } = await setup();
+    const { id } = (await agent.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'mine' })).body.data.item;
+    const other = await loggedInAgent('other@example.com');
+    expect((await other.get(`/todo-lists/${todoListId}/tasks`)).body.items).toEqual([]);
+    expect((await other.post(`/todo-lists/${todoListId}/tasks`).send({ title: 'x' })).body.resultCode).toBe(1);
+    expect((await other.put(`/todo-lists/${todoListId}/tasks/${id}`).send({ title: 'x' })).body.resultCode).toBe(1);
+    expect((await other.delete(`/todo-lists/${todoListId}/tasks/${id}`)).body.resultCode).toBe(1);
+  });
+});

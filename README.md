@@ -52,13 +52,19 @@ The `API-KEY` header is accepted but ignored.
 | POST | `/todo-lists` | `{ title }` | `{ item: TodoList }` |
 | PUT | `/todo-lists/:id` | `{ title }` | `{}` |
 | DELETE | `/todo-lists/:id` | | `{}`, also deletes its tasks |
+| GET | `/todo-lists/:id/tasks?count=&page=` | | **`{ items, totalCount, error }`** (all tasks if `count` is omitted, max 100 per page) |
+| POST | `/todo-lists/:id/tasks` | `{ title }` | `{ item: Task }` |
+| PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (any subset) | `{ item: Task }` |
+| DELETE | `/todo-lists/:id/tasks/:taskId` | | `{}` |
 | GET | `/health` | | `{ status: "ok" }` |
 
 Routes under `/todo-lists` return **401** when not logged in. Users can only see and change their own data.
-Titles are 1–100 characters. New lists get the lowest `order` value, so they sort first.
+Titles are 1–100 characters. New lists and tasks get the lowest `order` value, so they sort first.
 
 ```ts
 TodoList = { id, title, addedDate, order }
+Task     = { id, todoListId, title, description, status /*0-3*/, priority /*0-4*/,
+             startDate, deadline, addedDate, order }
 ```
 
 `rememberMe` keeps the cookie for 30 days. Without it, the cookie lasts for the browser session (at most 12 hours).
@@ -77,3 +83,8 @@ src/
 scripts/seed.ts
 tests/               Vitest + Supertest + mongodb-memory-server
 ```
+
+## Connecting the front end
+
+In `todo-list-react-ts/src/api/todoListsApi.ts` set `baseURL: 'http://localhost:5000/'`.
+Also update the Login page's text about samuraijs registration and test credentials.
