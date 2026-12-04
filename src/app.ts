@@ -4,6 +4,7 @@ import express from 'express';
 import { config } from './config.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { authRouter } from './routes/authRoutes.js';
+import { todoListRouter } from './routes/todoListRoutes.js';
 
 export const createApp = () => {
   const app = express();
@@ -21,6 +22,7 @@ export const createApp = () => {
     res.json({ status: 'ok' });
   });
   app.use('/auth', authRouter);
+  app.use('/todo-lists', todoListRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
