@@ -12,6 +12,7 @@ REST API for the [To Do List React app](../todo-list-react-ts) built with Node.j
 ```bash
 npm install
 cp .env.example .env        # then set JWT_SECRET
+npm run seed                # creates test@example.com / test
 npm run dev                 # http://localhost:5000
 ```
 
@@ -19,6 +20,7 @@ npm run dev                 # http://localhost:5000
 |---|---|
 | `npm run dev` | Start with auto-reload (tsx watch) |
 | `npm run build` / `npm start` | Compile to `dist/` and run it |
+| `npm run seed [email] [password]` | Create a user, or reset its password |
 | `npm test` | Integration tests (in-memory MongoDB, the real DB is not touched) |
 | `npm run lint` / `npm run typecheck` | ESLint / tsc |
 
@@ -37,10 +39,18 @@ npm run dev                 # http://localhost:5000
 Responses use the envelope `{ data, resultCode, messages, fieldsErrors }`: `resultCode` `0` means success,
 `1` means a business or validation error (sent with HTTP 200, the message is in `messages[0]`).
 Unknown routes return 404 and server errors return 500, both with the same envelope.
+Auth is a JWT in an httpOnly `token` cookie. The client must send requests with `withCredentials: true`.
+The `API-KEY` header is accepted but ignored.
 
 | Method | Path | Body | Response |
 |---|---|---|---|
+| GET | `/auth/me` | | `{ id, email, login }` (200 + resultCode 1 when logged out) |
+| POST | `/auth/login` | `{ email, password, rememberMe? }` | `{ userId }` |
+| DELETE | `/auth/login` | | `{}` |
+| POST | `/auth/register` | `{ email, password, login? }` | `{ userId }`, logs the user in |
 | GET | `/health` | | `{ status: "ok" }` |
+
+`rememberMe` keeps the cookie for 30 days. Without it, the cookie lasts for the browser session (at most 12 hours).
 
 ## Project structure
 
@@ -48,9 +58,11 @@ Unknown routes return 404 and server errors return 500, both with the same envel
 src/
   server.ts          entry point (DB connection, listen, graceful shutdown)
   app.ts             Express app: CORS, JSON, cookies, routes, error handling
-  config.ts, db.ts
+  config.ts, db.ts, validation.ts (zod schemas)
   models/            User, TodoList, Task (Mongoose)
-  middleware/        errorHandler
+  routes/ → controllers/ → services/
+  middleware/        auth, validate, errorHandler
   utils/             response envelope, errors, toJSON
+scripts/seed.ts
 tests/               Vitest + Supertest + mongodb-memory-server
 ```
