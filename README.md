@@ -31,3 +31,26 @@ npm run dev                 # http://localhost:5000
 | `JWT_SECRET` | dev fallback (required in production) | Secret used to sign auth tokens |
 | `CORS_ORIGIN` | `http://localhost:3000` | Allowed front-end origin(s), comma-separated |
 | `COOKIE_SECURE` | `false` | `true` behind HTTPS (cookie becomes `Secure; SameSite=None`) |
+
+## API
+
+Responses use the envelope `{ data, resultCode, messages, fieldsErrors }`: `resultCode` `0` means success,
+`1` means a business or validation error (sent with HTTP 200, the message is in `messages[0]`).
+Unknown routes return 404 and server errors return 500, both with the same envelope.
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/health` | | `{ status: "ok" }` |
+
+## Project structure
+
+```
+src/
+  server.ts          entry point (DB connection, listen, graceful shutdown)
+  app.ts             Express app: CORS, JSON, cookies, routes, error handling
+  config.ts, db.ts
+  models/            User, TodoList, Task (Mongoose)
+  middleware/        errorHandler
+  utils/             response envelope, errors, toJSON
+tests/               Vitest + Supertest + mongodb-memory-server
+```
