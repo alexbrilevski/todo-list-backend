@@ -48,7 +48,18 @@ The `API-KEY` header is accepted but ignored.
 | POST | `/auth/login` | `{ email, password, rememberMe? }` | `{ userId }` |
 | DELETE | `/auth/login` | | `{}` |
 | POST | `/auth/register` | `{ email, password, login? }` | `{ userId }`, logs the user in |
+| GET | `/todo-lists` | | **plain array** of `TodoList` (no envelope) |
+| POST | `/todo-lists` | `{ title }` | `{ item: TodoList }` |
+| PUT | `/todo-lists/:id` | `{ title }` | `{}` |
+| DELETE | `/todo-lists/:id` | | `{}`, also deletes its tasks |
 | GET | `/health` | | `{ status: "ok" }` |
+
+Routes under `/todo-lists` return **401** when not logged in. Users can only see and change their own data.
+Titles are 1–100 characters. New lists get the lowest `order` value, so they sort first.
+
+```ts
+TodoList = { id, title, addedDate, order }
+```
 
 `rememberMe` keeps the cookie for 30 days. Without it, the cookie lasts for the browser session (at most 12 hours).
 
