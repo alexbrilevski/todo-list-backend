@@ -36,6 +36,9 @@ npm run dev                 # http://localhost:5000
 
 ## API
 
+All endpoints are versioned under **`/api/v1`** (e.g. `http://localhost:5000/api/v1/todo-lists`); the paths below are relative to it.
+`/health` is the exception: it is served at the root and is not versioned.
+
 Responses use the envelope `{ data, resultCode, messages, fieldsErrors }`: `resultCode` `0` means success,
 `1` means a business or validation error (sent with HTTP 200, the message is in `messages[0]`).
 Unknown routes return 404 and server errors return 500, both with the same envelope.
@@ -56,9 +59,9 @@ The `API-KEY` header is accepted but ignored.
 | POST | `/todo-lists/:id/tasks` | `{ title }` | `{ item: Task }` |
 | PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (any subset) | `{ item: Task }` |
 | DELETE | `/todo-lists/:id/tasks/:taskId` | | `{}` |
-| GET | `/health` | | `{ status: "ok" }` |
+| GET | `/health` (root, unversioned) | | `{ status: "ok" }` |
 
-Routes under `/todo-lists` return **401** when not logged in. Users can only see and change their own data.
+Routes under `/api/v1/todo-lists` return **401** when not logged in. Users can only see and change their own data.
 Titles are 1–100 characters. New lists and tasks get the lowest `order` value, so they sort first.
 
 ```ts
@@ -77,6 +80,7 @@ src/
   app.ts             Express app: CORS, JSON, cookies, routes, error handling
   config.ts, db.ts, validation.ts (zod schemas)
   models/            User, TodoList, Task (Mongoose)
+  routes/            v1.ts mounts all routers under /api/v1
   routes/ → controllers/ → services/
   middleware/        auth, validate, errorHandler
   utils/             response envelope, errors, toJSON
@@ -86,5 +90,5 @@ tests/               Vitest + Supertest + mongodb-memory-server
 
 ## Connecting the front end
 
-In `todo-list-react-ts/src/api/todoListsApi.ts` set `baseURL: 'http://localhost:5000/'`.
+In `todo-list-react-ts/src/api/todoListsApi.ts` set `baseURL: 'http://localhost:5000/api/v1/'`.
 Also update the Login page's text about samuraijs registration and test credentials.
