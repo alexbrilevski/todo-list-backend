@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { describe, expect, it } from 'vitest';
-import { app } from './helpers.js';
+import { API, app } from './helpers.js';
 
 describe('app', () => {
   it('GET /health', async () => {
@@ -13,6 +13,12 @@ describe('app', () => {
     const res = await request(app).get('/nope');
     expect(res.status).toBe(404);
     expect(res.body).toEqual({ data: {}, resultCode: 1, messages: ['Endpoint not found'], fieldsErrors: [] });
+  });
+
+  it('serves the API only under the version prefix', async () => {
+    expect((await request(app).get('/auth/me')).status).toBe(404);
+    const res = await request(app).get(`${API}/auth/me`);
+    expect(res.status).toBe(200);
   });
 
   it('serializes models with string ids and ISO dates', async () => {
