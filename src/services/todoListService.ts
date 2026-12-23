@@ -2,6 +2,7 @@ import { isValidObjectId } from 'mongoose';
 import { TodoListModel } from '../models/TodoList.js';
 import { TaskModel } from '../models/Task.js';
 import { NotFoundError } from '../utils/errors.js';
+import { moveAfter, orderUpdates } from '../utils/ordering.js';
 
 /** New items get an order below the current minimum so they sort first. */
 const nextTopOrder = async (filter: Record<string, unknown>) => {
@@ -35,4 +36,13 @@ export const deleteTodoList = async (userId: string, todoListId: string) => {
   const todoList = await findOwnedTodoList(userId, todoListId);
   await TaskModel.deleteMany({ todoListId: todoList._id, userId });
   await todoList.deleteOne();
+};
+
+/** Moves a list right after `putAfterItemId`, or to the top when it is null. */
+export const reorderTodoList = async (userId: string, todoListId: string, putAfterItemId: string | null) => {
+  const todoList = await findOwnedTodoList(userId, todoListId);
+  if (putAfterItemId !== null) await findOwnedTodoList(userId, putAfterItemId);
+  const ids = (await getTodoLists(userId).select('_id').lean()).map(t => String(t._id));
+  const reordered = moveAfter(ids, String(todoList._id), putAfterItemId);
+  await TodoListModel.bulkWrite(orderUpdates(reordered));
 };

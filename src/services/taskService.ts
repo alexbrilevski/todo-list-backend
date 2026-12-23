@@ -1,6 +1,7 @@
 import { isValidObjectId } from 'mongoose';
 import { TaskModel } from '../models/Task.js';
 import { NotFoundError } from '../utils/errors.js';
+import { moveAfter, orderUpdates } from '../utils/ordering.js';
 import { findOwnedTodoList } from './todoListService.js';
 
 export type TaskUpdate = {
@@ -52,4 +53,14 @@ export const updateTask = async (userId: string, todoListId: string, taskId: str
 export const deleteTask = async (userId: string, todoListId: string, taskId: string) => {
   const task = await findOwnedTask(userId, todoListId, taskId);
   await task.deleteOne();
+};
+
+/** Moves a task right after `putAfterItemId` (same list), or to the top when it is null. */
+export const reorderTask = async (userId: string, todoListId: string, taskId: string, putAfterItemId: string | null) => {
+  const task = await findOwnedTask(userId, todoListId, taskId);
+  if (putAfterItemId !== null) await findOwnedTask(userId, todoListId, putAfterItemId);
+  const ids = (await TaskModel.find({ todoListId: task.todoListId, userId })
+    .sort({ order: 1, addedDate: -1 }).select('_id').lean()).map(t => String(t._id));
+  const reordered = moveAfter(ids, String(task._id), putAfterItemId);
+  await TaskModel.bulkWrite(orderUpdates(reordered));
 };

@@ -24,3 +24,8 @@ export const remove = async (req: Request<IdParams>, res: Response) => {
   await todoListService.deleteTodoList(currentUserId(req), req.params.todoListId);
   res.json(ok());
 };
+
+export const reorder = async (req: Request<IdParams>, res: Response) => {
+  await todoListService.reorderTodoList(currentUserId(req), req.params.todoListId, req.body.putAfterItemId);
+  res.json(ok());
+};

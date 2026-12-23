@@ -46,3 +46,9 @@ export const remove = async (req: Request<TaskParams>, res: Response) => {
   await taskService.deleteTask(currentUserId(req), req.params.todoListId, req.params.taskId);
   res.json(ok());
 };
+
+export const reorder = async (req: Request<TaskParams>, res: Response) => {
+  const { todoListId, taskId } = req.params;
+  await taskService.reorderTask(currentUserId(req), todoListId, taskId, req.body.putAfterItemId);
+  res.json(ok());
+};
