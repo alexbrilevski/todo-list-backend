@@ -1,7 +1,8 @@
 import { isValidObjectId } from 'mongoose';
 import { TodoListModel } from '../models/TodoList.js';
 import { TaskModel } from '../models/Task.js';
-import { NotFoundError } from '../utils/errors.js';
+import { config } from '../config.js';
+import { AppError, NotFoundError } from '../utils/errors.js';
 import { moveAfter, orderUpdates } from '../utils/ordering.js';
 
 /** New items get an order below the current minimum so they sort first. */
@@ -21,6 +22,10 @@ export const getTodoLists = (userId: string) =>
   TodoListModel.find({ userId }).sort({ order: 1, addedDate: -1 });
 
 export const createTodoList = async (userId: string, title: string) => {
+  const count = await TodoListModel.countDocuments({ userId });
+  if (count >= config.maxTodoListsPerUser) {
+    throw new AppError(`Maximum number of todo lists (${config.maxTodoListsPerUser}) reached`);
+  }
   const order = await nextTopOrder({ userId });
   return TodoListModel.create({ userId, title, order });
 };

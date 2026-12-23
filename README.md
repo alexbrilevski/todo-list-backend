@@ -64,7 +64,7 @@ The `API-KEY` header is accepted but ignored.
 | GET | `/health` (root, unversioned) | | `{ status: "ok" }` |
 
 Routes under `/api/v1/todo-lists` return **401** when not logged in. Users can only see and change their own data.
-Titles are 1–100 characters. New lists and tasks get the lowest `order` value, so they sort first.
+Titles are 1–100 characters. A user can have at most 10 todo lists, and a list at most 100 tasks (as in the original API). New lists and tasks get the lowest `order` value, so they sort first.
 `reorder` moves the item directly after `putAfterItemId` (a list of the same user, or a task in the same list);
 `null` or a missing value moves it to the top.
 
