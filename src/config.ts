@@ -18,4 +18,7 @@ export const config = {
   authCookieName: 'token',
   sessionTtlMs: 12 * 60 * 60 * 1000, // without "remember me"
   rememberMeTtlMs: 30 * 24 * 60 * 60 * 1000,
+  // Same limits as the original samuraijs API
+  maxTodoListsPerUser: 10,
+  maxTasksPerTodoList: 100,
 };

@@ -1,6 +1,7 @@
 import { isValidObjectId } from 'mongoose';
 import { TaskModel } from '../models/Task.js';
-import { NotFoundError } from '../utils/errors.js';
+import { config } from '../config.js';
+import { AppError, NotFoundError } from '../utils/errors.js';
 import { moveAfter, orderUpdates } from '../utils/ordering.js';
 import { findOwnedTodoList } from './todoListService.js';
 
@@ -27,6 +28,10 @@ export const getTasks = async (userId: string, todoListId: string, page: number,
 
 export const createTask = async (userId: string, todoListId: string, title: string) => {
   const todoList = await findOwnedTodoList(userId, todoListId);
+  const count = await TaskModel.countDocuments({ todoListId: todoList._id });
+  if (count >= config.maxTasksPerTodoList) {
+    throw new AppError(`Maximum number of tasks in a todo list (${config.maxTasksPerTodoList}) reached`);
+  }
   const top = await TaskModel.findOne({ todoListId: todoList._id }).sort({ order: 1 }).select('order').lean();
   return TaskModel.create({
     userId,
