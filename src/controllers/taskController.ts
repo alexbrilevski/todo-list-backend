@@ -7,6 +7,8 @@ import { ok } from '../utils/response.js';
 type ListParams = { todoListId: string };
 type TaskParams = ListParams & { taskId: string };
 
+// Paging defaults of the original API: count 10 (max 100), page 1.
+const DEFAULT_COUNT = 10;
 const MAX_COUNT = 100;
 
 const positiveInt = (value: unknown, fallback: number) => {
@@ -16,8 +18,7 @@ const positiveInt = (value: unknown, fallback: number) => {
 
 // Envelope `{ items, totalCount, error }`, like the original API.
 export const list = async (req: Request<ListParams>, res: Response) => {
-  // No `count` → all tasks (the front end never paginates); otherwise page through.
-  const count = req.query.count === undefined ? undefined : Math.min(positiveInt(req.query.count, 10), MAX_COUNT);
+  const count = Math.min(positiveInt(req.query.count, DEFAULT_COUNT), MAX_COUNT);
   const page = positiveInt(req.query.page, 1);
   try {
     const { items, totalCount } = await taskService.getTasks(currentUserId(req), req.params.todoListId, page, count);

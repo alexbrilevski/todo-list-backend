@@ -14,13 +14,11 @@ export type TaskUpdate = {
   deadline: Date | null,
 };
 
-export const getTasks = async (userId: string, todoListId: string, page: number, count?: number) => {
+export const getTasks = async (userId: string, todoListId: string, page: number, count: number) => {
   const todoList = await findOwnedTodoList(userId, todoListId);
   const filter = { todoListId: todoList._id, userId };
   const [items, totalCount] = await Promise.all([
-    count === undefined
-      ? TaskModel.find(filter).sort({ order: 1, addedDate: -1 })
-      : TaskModel.find(filter).sort({ order: 1, addedDate: -1 }).skip((page - 1) * count).limit(count),
+    TaskModel.find(filter).sort({ order: 1, addedDate: -1 }).skip((page - 1) * count).limit(count),
     TaskModel.countDocuments(filter),
   ]);
   return { items, totalCount };
