@@ -56,7 +56,7 @@ The `API-KEY` header is accepted but ignored.
 | PUT | `/todo-lists/:id` | `{ title }` | `{}` |
 | DELETE | `/todo-lists/:id` | | `{}`, also deletes its tasks |
 | PUT | `/todo-lists/:id/reorder` | `{ putAfterItemId }` | `{}` |
-| GET | `/todo-lists/:id/tasks?count=&page=` | | **`{ items, totalCount, error }`** (all tasks if `count` is omitted, max 100 per page) |
+| GET | `/todo-lists/:id/tasks?count=&page=` | | **`{ items, totalCount, error }`** (`count` defaults to 10, max 100; `page` defaults to 1) |
 | POST | `/todo-lists/:id/tasks` | `{ title }` | `{ item: Task }` |
 | PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (any subset) | `{ item: Task }` |
 | DELETE | `/todo-lists/:id/tasks/:taskId` | | `{}` |

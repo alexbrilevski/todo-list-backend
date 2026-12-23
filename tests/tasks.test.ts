@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { TaskModel } from '../src/models/Task.js';
+import { UserModel } from '../src/models/User.js';
 import { API, loggedInAgent } from './helpers.js';
 
 const setup = async () => {
@@ -26,7 +28,7 @@ describe('tasks', () => {
     );
   });
 
-  it('lists tasks newest first, with totalCount and optional paging', async () => {
+  it('lists tasks newest first, with totalCount and paging', async () => {
     const { agent, todoListId } = await setup();
     for (const title of ['a', 'b', 'c']) {
       await agent.post(`${API}/todo-lists/${todoListId}/tasks`).send({ title });
@@ -39,6 +41,26 @@ describe('tasks', () => {
     const page2 = await agent.get(`${API}/todo-lists/${todoListId}/tasks?count=2&page=2`);
     expect(page2.body.items.map((t: { title: string }) => t.title)).toEqual(['a']);
     expect(page2.body.totalCount).toBe(3);
+  });
+
+  it('uses the original paging defaults: count 10, max 100, page 1', async () => {
+    const { agent, todoListId } = await setup();
+    const user = await UserModel.findOne({ email: 'user@example.com' });
+    await TaskModel.insertMany(Array.from({ length: 100 }, (_, i) => ({
+      userId: user!._id, todoListId, title: `T${i}`, order: i,
+    })));
+    const url = `${API}/todo-lists/${todoListId}/tasks`;
+    const titlesOf = (body: { items: Array<{ title: string }> }) => body.items.map(t => t.title);
+
+    const byDefault = (await agent.get(url)).body;
+    expect(byDefault.totalCount).toBe(100);
+    expect(titlesOf(byDefault)).toEqual(Array.from({ length: 10 }, (_, i) => `T${i}`));
+
+    expect(titlesOf((await agent.get(`${url}?page=3`)).body)[0]).toBe('T20');
+    expect((await agent.get(`${url}?count=100`)).body.items).toHaveLength(100);
+    expect((await agent.get(`${url}?count=500`)).body.items).toHaveLength(100);
+    expect((await agent.get(`${url}?count=0&page=abc`)).body.items).toHaveLength(10);
+    expect((await agent.get(`${url}?page=11`)).body).toMatchObject({ items: [], totalCount: 100 });
   });
 
   it('updates a task from the full front-end model, ignoring extra fields', async () => {
