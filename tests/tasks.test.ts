@@ -3,6 +3,17 @@ import { TaskModel } from '../src/models/Task.js';
 import { UserModel } from '../src/models/User.js';
 import { API, loggedInAgent } from './helpers.js';
 
+/** A complete UpdateTaskModel, as the front end sends it. */
+const fullModel = (overrides: Record<string, unknown> = {}) => ({
+  title: 'T',
+  description: null,
+  status: 0,
+  priority: 0,
+  startDate: null,
+  deadline: null,
+  ...overrides,
+});
+
 const setup = async () => {
   const agent = await loggedInAgent();
   const { body } = await agent.post(`${API}/todo-lists`).send({ title: 'List' });
@@ -92,10 +103,30 @@ describe('tasks', () => {
   it('rejects invalid status / priority / date', async () => {
     const { agent, todoListId } = await setup();
     const { id } = (await agent.post(`${API}/todo-lists/${todoListId}/tasks`).send({ title: 'T' })).body.data.item;
-    for (const patch of [{ status: 9 }, { priority: -1 }, { deadline: 'not a date' }]) {
-      const res = await agent.put(`${API}/todo-lists/${todoListId}/tasks/${id}`).send(patch);
-      expect(res.body.resultCode, JSON.stringify(patch)).toBe(1);
+    for (const bad of [{ status: 9 }, { priority: -1 }, { deadline: 'not a date' }, { title: '' }]) {
+      const res = await agent.put(`${API}/todo-lists/${todoListId}/tasks/${id}`).send(fullModel(bad));
+      expect(res.body.resultCode, JSON.stringify(bad)).toBe(1);
     }
+  });
+
+  it('requires the complete update model', async () => {
+    const { agent, todoListId } = await setup();
+    const { id } = (await agent.post(`${API}/todo-lists/${todoListId}/tasks`).send({ title: 'T' })).body.data.item;
+    const url = `${API}/todo-lists/${todoListId}/tasks/${id}`;
+
+    for (const field of ['title', 'description', 'status', 'priority', 'startDate', 'deadline']) {
+      const model: Record<string, unknown> = fullModel();
+      delete model[field];
+      const res = await agent.put(url).send(model);
+      expect(res.body.resultCode, field).toBe(1);
+      expect(res.body.fieldsErrors).toEqual([{ field, error: 'Required' }]);
+      expect(res.body.messages).toEqual([`${field}: Required`]);
+    }
+
+    // The original's `completed` is not required and is ignored when sent.
+    const res = await agent.put(url).send(fullModel({ title: 'ok', completed: true }));
+    expect(res.body.resultCode).toBe(0);
+    expect(res.body.data.item).not.toHaveProperty('completed');
   });
 
   it('deletes a task, and deleting a list removes its tasks', async () => {
@@ -116,7 +147,8 @@ describe('tasks', () => {
     const other = await loggedInAgent('other@example.com');
     expect((await other.get(`${API}/todo-lists/${todoListId}/tasks`)).body.items).toEqual([]);
     expect((await other.post(`${API}/todo-lists/${todoListId}/tasks`).send({ title: 'x' })).body.resultCode).toBe(1);
-    expect((await other.put(`${API}/todo-lists/${todoListId}/tasks/${id}`).send({ title: 'x' })).body.resultCode).toBe(1);
+    expect((await other.put(`${API}/todo-lists/${todoListId}/tasks/${id}`).send(fullModel())).body)
+      .toMatchObject({ resultCode: 1, messages: ['Task not found'] });
     expect((await other.delete(`${API}/todo-lists/${todoListId}/tasks/${id}`)).body.resultCode).toBe(1);
   });
 });

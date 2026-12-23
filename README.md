@@ -58,7 +58,7 @@ The `API-KEY` header is accepted but ignored.
 | PUT | `/todo-lists/:id/reorder` | `{ putAfterItemId }` | `{}` |
 | GET | `/todo-lists/:id/tasks?count=&page=` | | **`{ items, totalCount, error }`** (`count` defaults to 10, max 100; `page` defaults to 1) |
 | POST | `/todo-lists/:id/tasks` | `{ title }` | `{ item: Task }` |
-| PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (any subset) | `{ item: Task }` |
+| PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (all required; description and dates may be `null`) | `{ item: Task }` |
 | DELETE | `/todo-lists/:id/tasks/:taskId` | | `{}` |
 | PUT | `/todo-lists/:id/tasks/:taskId/reorder` | `{ putAfterItemId }` | `{}` |
 | GET | `/health` (root, unversioned) | | `{ status: "ok" }` |
