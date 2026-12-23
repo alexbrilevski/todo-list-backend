@@ -26,6 +26,11 @@ export const registerSchema = z.object({
 
 export const titleSchema = z.object({ title });
 
+/** Missing or null `putAfterItemId` moves the item to the top. */
+export const reorderSchema = z.object({
+  putAfterItemId: z.string().nullable().optional().transform(v => v ?? null),
+});
+
 /**
  * The front end sends the whole task (incl. id, entityStatus, ...);
  * unknown keys are stripped and missing ones left unchanged.

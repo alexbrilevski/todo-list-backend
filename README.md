@@ -55,14 +55,18 @@ The `API-KEY` header is accepted but ignored.
 | POST | `/todo-lists` | `{ title }` | `{ item: TodoList }` |
 | PUT | `/todo-lists/:id` | `{ title }` | `{}` |
 | DELETE | `/todo-lists/:id` | | `{}`, also deletes its tasks |
+| PUT | `/todo-lists/:id/reorder` | `{ putAfterItemId }` | `{}` |
 | GET | `/todo-lists/:id/tasks?count=&page=` | | **`{ items, totalCount, error }`** (all tasks if `count` is omitted, max 100 per page) |
 | POST | `/todo-lists/:id/tasks` | `{ title }` | `{ item: Task }` |
 | PUT | `/todo-lists/:id/tasks/:taskId` | `{ title, description, status, priority, startDate, deadline }` (any subset) | `{ item: Task }` |
 | DELETE | `/todo-lists/:id/tasks/:taskId` | | `{}` |
+| PUT | `/todo-lists/:id/tasks/:taskId/reorder` | `{ putAfterItemId }` | `{}` |
 | GET | `/health` (root, unversioned) | | `{ status: "ok" }` |
 
 Routes under `/api/v1/todo-lists` return **401** when not logged in. Users can only see and change their own data.
 Titles are 1–100 characters. New lists and tasks get the lowest `order` value, so they sort first.
+`reorder` moves the item directly after `putAfterItemId` (a list of the same user, or a task in the same list);
+`null` or a missing value moves it to the top.
 
 ```ts
 TodoList = { id, title, addedDate, order }
